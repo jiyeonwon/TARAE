@@ -147,7 +147,7 @@ Figma의 foundation 팔레트도 코드에 그대로 보존했다. Beige `100–
 
 ### Motion choreography
 
-- Splash는 앱이 처음 표시될 때만 `logo → tagline → center card → side cards → CTA` 순서로 재생한다. TARAE 로고로 돌아왔을 때는 같은 입장 모션을 반복하지 않는다.
+- Splash는 앱이 처음 표시될 때만 `logo → radial light → center card → side cards → CTA` 순서로 재생한다. TARAE 로고로 돌아왔을 때는 같은 입장 모션을 반복하지 않는다.
 - 주요 화면은 헤더를 제외하고 제목, 설명, 핵심 모듈, CTA를 약 1초 안에서 겹쳐 진입시킨다. 같은 화면 안의 ritual 상태 변경은 화면 진입 모션을 다시 시작하지 않는다.
 - 셔플·손 포인터·카드 드래그는 React state로 프레임을 만들지 않고 단일 `requestAnimationFrame` 루프가 DOM transform을 갱신한다. 화면 전환용 CSS animation은 이 transform을 소유하지 않는다.
 - 세 번째 카드가 슬롯에 들어간 뒤 200ms 동안 결과를 확인시키고, 슬롯의 이전/이후 위치를 측정한 FLIP 애니메이션으로 세 장을 중앙 정렬한다.
