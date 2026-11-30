@@ -706,3 +706,56 @@ dialog{max-height:918px}
  .app .spread-complete-actions{align-items:stretch}
  .app .guide-direction,.app .structured-guide ol{gap:10px}
 }
+
+/* Reading history: compact type and a consistent internal grid. */
+.history-modal{
+ width:min(880px,calc(100% - 32px));
+ padding:28px 32px 32px;
+ line-height:1.6;
+}
+.history-modal .modal-head{
+ margin-bottom:18px;
+ padding-bottom:18px;
+ border-bottom:1px solid var(--screen-line);
+}
+.history-modal .modal-head h2{font-size:20px;line-height:1.4}
+.history-modal .modal-body{min-width:0}
+.history-modal .history-list button{
+ grid-template-columns:minmax(0,1fr) minmax(220px,.62fr);
+ align-items:center;
+ gap:28px;
+ padding:18px 0;
+}
+.history-modal .history-list span{font-size:14px;line-height:1.55;font-weight:500}
+.history-modal .history-list small{font-size:12px;line-height:1.5;text-align:right;font-variant-numeric:tabular-nums}
+.history-modal>.modal-body>.text-button{padding:2px 0;font-size:13px;line-height:1.5}
+.history-modal .saved-record{
+ grid-template-columns:minmax(0,5fr) minmax(0,7fr);
+ gap:32px;
+ align-items:start;
+ margin-top:26px;
+}
+.history-modal .saved-cards{gap:10px}
+.history-modal .saved-cards article{display:grid;grid-template-rows:auto auto minmax(40px,auto) auto;align-items:start;min-width:0}
+.history-modal .saved-cards .position-label{font-size:10px;line-height:1.35}
+.history-modal .saved-cards .position-label span{font-size:10px}
+.history-modal .saved-cards img{width:100%;margin:8px 0 0}
+.app .history-modal .saved-cards .card-name{min-height:40px;margin-top:10px;gap:3px;font-size:18px;line-height:1.12}
+.app .history-modal .saved-cards .card-name small{font-size:11px;line-height:1.3}
+.history-modal .saved-copy{min-width:0;font-size:14px;line-height:1.65}
+.history-modal .saved-copy .saved-date{margin:0 0 20px;font-size:12px;font-variant-numeric:tabular-nums}
+.history-modal .saved-copy h3{margin:0 0 5px;font-size:13px;line-height:1.45;color:var(--gold)}
+.history-modal .saved-copy p{margin:0 0 18px;white-space:pre-wrap;overflow-wrap:anywhere}
+.history-modal .saved-copy p:last-child{margin-bottom:0}
+
+@media(max-width:767px){
+ .history-modal{width:calc(100% - 24px);max-height:calc(100dvh - 24px);padding:20px}
+ .history-modal .modal-head{margin-bottom:12px;padding-bottom:14px}
+ .history-modal .modal-head h2{font-size:18px}
+ .history-modal .history-list button{grid-template-columns:1fr;gap:5px;padding:15px 0}
+ .history-modal .history-list span{font-size:13px}
+ .history-modal .history-list small{font-size:11px;text-align:left}
+ .history-modal .saved-record{grid-template-columns:1fr;gap:24px;margin-top:22px}
+ .history-modal .saved-cards{width:100%;max-width:340px;margin:0 auto}
+ .history-modal .saved-copy{font-size:13px}
+}
