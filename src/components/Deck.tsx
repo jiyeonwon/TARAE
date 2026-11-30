@@ -7,7 +7,8 @@ import {CardImage,FlipCard} from './Card';
 
 const positions=[['CARD 01','과거 · 배경'],['CARD 02','현재 · 핵심 상황'],['CARD 03','미래 · 가능성']];
 const still:ShuffleMotion={x:0,y:0,energy:0,breadth:0};
-const SPREAD_DURATION=1800;
+const SPREAD_DURATION=1480;
+const RESET_DURATION=720;
 const SPREAD_STAGGER=.1;
 const clamp=(value:number,min:number,max:number)=>Math.max(min,Math.min(max,value));
 const mix=(from:number,to:number,amount:number)=>from+(to-from)*amount;
@@ -32,7 +33,7 @@ export const Deck=forwardRef<DeckHandle,{state:DeckState;dispatch:Dispatch<DeckA
  const machine=useRef(new CardDrawMachine());const handLast=useRef(0);const lastPhase=useRef('');const flight=useRef(false);
  const activePointer=useRef<number|null>(null);const keyboardCard=useRef<string|null>(null);
  const surfaceDrag=useRef<{x:number;y:number;lastX:number;lastY:number;lastTime:number;lastShuffle:number;progress:number;spreadTriggered:boolean}|null>(null);
- const motionTarget=useRef({...still});const motionCurrent=useRef({...still});const lastMotion=useRef(0);
+ const motionTarget=useRef({...still});const motionCurrent=useRef({...still});const lastMotion=useRef(0);const shuffleClock=useRef(0);const visualOrder=useRef([...state.deck]);
  const spreadTarget=useRef(state.progress);const spreadCurrent=useRef(state.progress);const spreadAnimation=useRef({from:state.progress,to:state.progress,start:performance.now(),duration:1});const poses=useRef(new Map<string,Pose>());const firstSlotRects=useRef<DOMRect[]|null>(null);
  const dragVisual=useRef<DragVisual>({id:null,currentLift:0,targetLift:0,phase:'IDLE',progress:0});
 
@@ -80,7 +81,12 @@ export const Deck=forwardRef<DeckHandle,{state:DeckState;dispatch:Dispatch<DeckA
   cancelInteractions(){motionTarget.current={...still};activePointer.current=null;surfaceDrag.current=null;if(pointerRef.current)pointerRef.current.style.opacity='0';cancelDraw();}
 }),[]);
 
- useEffect(()=>{const from=spreadCurrent.current;spreadTarget.current=state.progress;spreadAnimation.current={from,to:state.progress,start:performance.now(),duration:reducedMotion.current?1:Math.max(1,SPREAD_DURATION*Math.abs(state.progress-from))};},[state.progress]);
+ useEffect(()=>{const from=spreadCurrent.current;spreadTarget.current=state.progress;const duration=state.phase==='RESETTING'?RESET_DURATION:SPREAD_DURATION;spreadAnimation.current={from,to:state.progress,start:performance.now(),duration:reducedMotion.current?1:Math.max(1,duration*Math.abs(state.progress-from))};},[state.progress,state.phase]);
+ useEffect(()=>{
+  if(state.phase==='SPREADING'&&state.progress===1){const timer=window.setTimeout(()=>dispatchRef.current({type:'COMPLETE_SPREAD'}),reducedMotion.current?20:SPREAD_DURATION+60);return()=>window.clearTimeout(timer);}
+  if(state.phase==='RESETTING'){const timer=window.setTimeout(()=>dispatchRef.current({type:'COMPLETE_RESET'}),reducedMotion.current?20:RESET_DURATION+50);return()=>window.clearTimeout(timer);}
+ },[state.phase,state.progress]);
+ useEffect(()=>{if(!['IDLE','SHUFFLING'].includes(state.phase))visualOrder.current=[...state.deck];},[state.phase,state.deck]);
  useEffect(()=>{if(state.phase!=='SELECTING')cancelDraw();if(state.phase!=='SHUFFLING'&&state.phase!=='IDLE')motionTarget.current={...still};},[state.phase]);
  useEffect(()=>{
   if(state.phase!=='DRAWN'){setCompletionReady(false);firstSlotRects.current=null;return;}
@@ -100,9 +106,10 @@ export const Deck=forwardRef<DeckHandle,{state:DeckState;dispatch:Dispatch<DeckA
   let frame=0;let previous=performance.now();
   const render=(now:number)=>{
    const dt=Math.min(40,Math.max(8,now-previous));previous=now;const step=dt/16.667;
-   if(now-lastMotion.current>90){motionTarget.current.x*=Math.pow(.72,step);motionTarget.current.y*=Math.pow(.72,step);motionTarget.current.energy*=Math.pow(.78,step);}
-   if(now-lastMotion.current>260)motionTarget.current.breadth*=Math.pow(.9,step);
-   const motionRate=1-Math.pow(.48,step);for(const key of ['x','y','energy','breadth'] as const)motionCurrent.current[key]=mix(motionCurrent.current[key],motionTarget.current[key],motionRate);
+   if(now-lastMotion.current>110){motionTarget.current.x*=Math.pow(.84,step);motionTarget.current.y*=Math.pow(.84,step);motionTarget.current.energy*=Math.pow(.88,step);}
+   if(now-lastMotion.current>300)motionTarget.current.breadth*=Math.pow(.94,step);
+   const motionRate=1-Math.pow(.72,step);for(const key of ['x','y','energy','breadth'] as const)motionCurrent.current[key]=mix(motionCurrent.current[key],motionTarget.current[key],motionRate);
+   if(['IDLE','SHUFFLING'].includes(stateRef.current.phase))shuffleClock.current+=dt/1000*(.34+motionCurrent.current.energy*.92+motionCurrent.current.breadth*.28);
    const spreadMotion=spreadAnimation.current;const spreadElapsed=clamp((now-spreadMotion.start)/spreadMotion.duration,0,1);spreadCurrent.current=mix(spreadMotion.from,spreadMotion.to,spreadElapsed);
    if(machine.current.state.source==='hand'&&now-handLast.current>210)cancelDraw();
    const tick=machine.current.tick(now);syncSnapshot(tick);consumeSelection(tick);
@@ -111,16 +118,19 @@ export const Deck=forwardRef<DeckHandle,{state:DeckState;dispatch:Dispatch<DeckA
    const area=areaRef.current;const height=area?.offsetHeight??460;const width=area?.offsetWidth??1100;const rect=area?.getBoundingClientRect();const localScale=rect?.height?height/rect.height:1;
    const deck=stateRef.current.deck;const total=Math.max(1,deck.length-1);const spreadRaw=spreadCurrent.current;const shuffling=['IDLE','SHUFFLING'].includes(stateRef.current.phase);const selecting=['SELECTING','DRAWN'].includes(stateRef.current.phase);
    deck.forEach((id,index)=>{
-    const element=cardRefs.current.get(id);if(!element)return;const t=(index-total/2)/(total/2||1);const seed=seedFor(id);const lane=seed>.5?1:-1;const maxX=Math.max(90,width/2-(element.offsetWidth*.58));
+    const element=cardRefs.current.get(id);if(!element)return;const visualIndex=shuffling?Math.max(0,visualOrder.current.indexOf(id)):index;const t=(visualIndex-total/2)/(total/2||1);const seed=seedFor(id);const lane=seed>.5?1:-1;const maxX=Math.max(90,width/2-(element.offsetWidth*.58));
     const stagger=(index/Math.max(1,total))*SPREAD_STAGGER;const spreadProgress=clamp((spreadRaw-stagger)/(1-SPREAD_STAGGER),0,1);const spread=smootherstep(spreadProgress);
-    const breadthX=shuffling?(seed*2-1)*motionCurrent.current.breadth*Math.min(width*.32,320):0;
-    const shuffleX=shuffling?breadthX+lane*motionCurrent.current.x*(105+motionCurrent.current.breadth*145)*(.74+seed*.52)+Math.sin(seed*29)*motionCurrent.current.energy*54:0;
-    const shuffleY=shuffling?motionCurrent.current.y*(46+seed*44)+motionCurrent.current.energy*((seed*7)%3-1)*31:0;
+    const phaseA=shuffleClock.current*(.72+seed*.34)+seed*23;const phaseB=shuffleClock.current*(1.04+seed*.48)+seed*37;
+    const intensity=shuffling?clamp(.18+motionCurrent.current.energy*.68+motionCurrent.current.breadth*.36,0,1):0;
+    const curveX=shuffling?Math.sin(phaseA)*intensity*(52+seed*88)+Math.cos(phaseB)*intensity*34:0;
+    const curveY=shuffling?Math.sin(phaseB)*intensity*(16+seed*38)+Math.cos(phaseA*.72)*intensity*18:0;
+    const guidedX=shuffling?motionCurrent.current.x*(40+motionCurrent.current.breadth*76)*(lane*.55+.45):0;
+    const guidedY=shuffling?motionCurrent.current.y*(24+seed*32):0;
     const fanX=t*Math.min(390,width*.38)*spread;const fanCurve=t*t*34*spread;const centerY=(selecting ? .70 : .55)*height-height/2;
-    let targetX=clamp(fanX+shuffleX,-maxX,maxX);let targetY=centerY+fanCurve+shuffleY;let targetAngle=t*18*spread+(shuffling?motionCurrent.current.x*lane*(13+seed*20)+motionCurrent.current.y*(seed-.5)*18:0);
+    let targetX=clamp(fanX+curveX+guidedX,-maxX,maxX);let targetY=centerY+fanCurve+curveY+guidedY;let targetAngle=t*18*spread+(shuffling?Math.sin(phaseA+.8)*intensity*(8+seed*14)+motionCurrent.current.x*lane*5:0);
     if(visual.id===id){targetY-=visual.currentLift*localScale;targetAngle*=Math.max(0,1-visual.currentLift/(thresholds(id).hold*1.45));}
-    const current=poses.current.get(id)??{x:targetX,y:targetY,angle:targetAngle};const poseRate=reducedMotion.current?1:1-Math.pow(shuffling ? .42 : .72,step);current.x=mix(current.x,targetX,poseRate);current.y=mix(current.y,targetY,visual.id===id?liftRate:poseRate);current.angle=mix(current.angle,targetAngle,poseRate);poses.current.set(id,current);
-    element.style.transform=`translate3d(${current.x}px,${current.y}px,0) translate(-50%,-50%) rotate(${current.angle}deg)`;element.style.zIndex=visual.id===id?'90':String(shuffling?(motionCurrent.current.x*lane>0?50-index:index+1):index+1);element.style.opacity=stateRef.current.phase==='DRAWN'?'.14':'1';
+    const current=poses.current.get(id)??{x:targetX,y:targetY,angle:targetAngle};const poseRate=reducedMotion.current?1:1-Math.pow(shuffling ? .76 : .72,step);current.x=mix(current.x,targetX,poseRate);current.y=mix(current.y,targetY,visual.id===id?liftRate:poseRate);current.angle=mix(current.angle,targetAngle,poseRate);poses.current.set(id,current);
+    element.style.transform=`translate3d(${current.x}px,${current.y}px,0) translate(-50%,-50%) rotate(${current.angle}deg)`;element.style.zIndex=visual.id===id?'140':String(shuffling?Math.round(30+Math.sin(phaseA)*12)+visualIndex:index+1);element.style.opacity=stateRef.current.phase==='DRAWN'?'.14':'1';
    });
    frame=requestAnimationFrame(render);
   };
@@ -128,15 +138,15 @@ export const Deck=forwardRef<DeckHandle,{state:DeckState;dispatch:Dispatch<DeckA
  },[]);
 
  const pointerDown=(event:PointerEvent<HTMLDivElement>)=>{if(!mouse||flight.current||(event.target as HTMLElement).closest('.selected-slot'))return;const phase=stateRef.current.phase;const card=(event.target as HTMLElement).closest<HTMLElement>('[data-card-id]');
-  if(phase==='SELECTING'&&!card?.dataset.cardId)return;if(!['IDLE','SHUFFLING','SPREADING','SELECTING'].includes(phase))return;activePointer.current=event.pointerId;event.currentTarget.setPointerCapture(event.pointerId);const now=performance.now();
+  if(phase==='SELECTING'&&!card?.dataset.cardId)return;if(!['IDLE','SHUFFLING','READY','SELECTING'].includes(phase))return;activePointer.current=event.pointerId;event.currentTarget.setPointerCapture(event.pointerId);const now=performance.now();
   if(phase==='SELECTING')begin(card!.dataset.cardId!,event.clientX,event.clientY,now,'mouse');else surfaceDrag.current={x:event.clientX,y:event.clientY,lastX:event.clientX,lastY:event.clientY,lastTime:now,lastShuffle:0,progress:stateRef.current.progress,spreadTriggered:false};
  };
  const pointerMove=(event:PointerEvent<HTMLDivElement>)=>{if(activePointer.current!==event.pointerId)return;const now=performance.now();if(machine.current.state.source==='mouse'){moveDraw(event.clientX,event.clientY,now);return;}const drag=surfaceDrag.current;if(!drag)return;const phase=stateRef.current.phase;
   if(phase==='IDLE'||phase==='SHUFFLING'){const dx=event.clientX-drag.lastX;const dy=event.clientY-drag.lastY;const distance=Math.hypot(dx,dy);const width=areaRef.current?.getBoundingClientRect().width??900;motionTarget.current={x:clamp(dx/24,-1,1),y:clamp(dy/30,-1,1),energy:clamp(distance/28,0,1),breadth:clamp(Math.abs(event.clientX-drag.x)/(width*.34),0,1)};lastMotion.current=now;if(distance>9&&now-drag.lastShuffle>280){dispatchRef.current({type:'SHUFFLE'});drag.lastShuffle=now;}drag.lastX=event.clientX;drag.lastY=event.clientY;drag.lastTime=now;}
-  else if(phase==='SPREADING'){const width=areaRef.current?.getBoundingClientRect().width??900;if(!drag.spreadTriggered&&Math.abs(event.clientX-drag.x)>=width*.055){drag.spreadTriggered=true;dispatchRef.current({type:'SPREAD',progress:1});}}
+  else if(phase==='READY'){const width=areaRef.current?.getBoundingClientRect().width??900;if(!drag.spreadTriggered&&Math.abs(event.clientX-drag.x)>=width*.055){drag.spreadTriggered=true;dispatchRef.current({type:'SPREAD',progress:1});}}
  };
  const pointerEnd=(event:PointerEvent<HTMLDivElement>)=>{if(activePointer.current!==event.pointerId)return;activePointer.current=null;surfaceDrag.current=null;motionTarget.current={...still};if(!flight.current)cancelDraw();};
- const keyboardDown=(event:KeyboardEvent<HTMLButtonElement>,id:string)=>{if((event.key!=='Enter'&&event.key!==' ')||event.repeat||stateRef.current.phase!=='SELECTING')return;event.preventDefault();const rect=event.currentTarget.getBoundingClientRect();const x=rect.left+rect.width/2;const y=rect.top+rect.height/2;const config=thresholds(id);keyboardCard.current=id;begin(id,x,y,performance.now(),'keyboard');moveDraw(x,y-config.start-2,performance.now());moveDraw(x,y-config.hold-2,performance.now());};
+ const keyboardDown=(event:KeyboardEvent<HTMLButtonElement>,id:string)=>{if(!mouse||(event.key!=='Enter'&&event.key!==' ')||event.repeat||stateRef.current.phase!=='SELECTING')return;event.preventDefault();const rect=event.currentTarget.getBoundingClientRect();const x=rect.left+rect.width/2;const y=rect.top+rect.height/2;const config=thresholds(id);keyboardCard.current=id;begin(id,x,y,performance.now(),'keyboard');moveDraw(x,y-config.start-2,performance.now());moveDraw(x,y-config.hold-2,performance.now());};
  const keyboardUp=(event:KeyboardEvent<HTMLButtonElement>,id:string)=>{if((event.key==='Enter'||event.key===' ')&&keyboardCard.current===id&&!flight.current){event.preventDefault();cancelDraw();}};
 
  return <div ref={areaRef} className={`deck-area ${state.phase.toLowerCase()} selected-${state.selected.length} ${completionReady?'completion-ready':''}`} data-testid="deck" data-phase={state.phase} onPointerDown={pointerDown} onPointerMove={pointerMove} onPointerUp={pointerEnd} onPointerCancel={pointerEnd} onLostPointerCapture={pointerEnd}>
@@ -146,7 +156,7 @@ export const Deck=forwardRef<DeckHandle,{state:DeckState;dispatch:Dispatch<DeckA
    </div>;})}
   </div>
   <div className="fan-deck" aria-label="남은 카드">
-   {state.deck.map((id,index)=><button type="button" key={id} ref={node=>{if(node)cardRefs.current.set(id,node);else cardRefs.current.delete(id);}} data-card-id={id} data-testid="deck-card" data-draw-state="idle" aria-label={`뒷면 카드 ${index+1}. 위로 끌어올려 2초간 유지해 선택`} disabled={state.phase!=='SELECTING'} className="deck-card" onKeyDown={event=>keyboardDown(event,id)} onKeyUp={event=>keyboardUp(event,id)} onClick={event=>event.preventDefault()}><span className="deck-card-visual"><CardImage src={back} alt=""/></span><span className="draw-feedback" aria-hidden="true"><span>2초간 유지해 선택</span><i/></span></button>)}
+   {state.deck.map((id,index)=><button type="button" key={id} ref={node=>{if(node)cardRefs.current.set(id,node);else cardRefs.current.delete(id);}} data-card-id={id} data-testid="deck-card" data-draw-state="idle" aria-label={`뒷면 카드 ${index+1}. 손동작으로 위로 끌어올려 2초간 유지해 선택`} disabled={state.phase!=='SELECTING'} tabIndex={mouse?0:-1} className="deck-card" onKeyDown={event=>keyboardDown(event,id)} onKeyUp={event=>keyboardUp(event,id)} onClick={event=>event.preventDefault()}><span className="deck-card-visual"><CardImage src={back} alt=""/></span><span className="draw-feedback" aria-hidden="true"><span>2초간 유지해 선택</span><i/></span></button>)}
   </div>
   <div ref={pointerRef} className="deck-hand-pointer" aria-hidden="true"/>
   <p ref={liveRef} className="sr-only" aria-live="polite"/>

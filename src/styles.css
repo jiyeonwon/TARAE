@@ -630,3 +630,55 @@ dialog{max-height:918px}
  .app .complete>.three-cards .flip-card{width:100%}
  .app .complete-actions{margin-top:40px}
 }
+
+/* Editorial finish: restrained controls, explicit spread states, readable guidance. */
+.app .button{
+ width:340px;
+ min-width:340px;
+ min-height:64px;
+ padding:16px 54px;
+ border:1px solid var(--primary);
+ border-radius:16px;
+ background:rgba(255,255,255,.05);
+ color:var(--primary);
+ font-size:20px;
+ font-weight:700;
+ box-shadow:none;
+}
+.app .button:hover:not(:disabled){background:rgba(255,235,203,.12);border-color:var(--primary);color:var(--primary);box-shadow:0 7px 20px rgba(255,235,203,.18)}
+.app .splash-actions .button,.app .roles .button{min-height:64px;font-size:20px;font-weight:700;box-shadow:0 4px 16px rgba(255,235,203,.5)}
+.app .instructions>.button,.app .guide-actions>.button,.app .notes>.button{width:100%;min-width:0;align-self:stretch}
+.app .notes>.text-button{width:100%;text-align:center;align-self:stretch}
+.app .role-grid article{border:1px solid rgba(199,166,107,.15);border-radius:16px;background:rgba(33,27,20,.72)}
+.app .fan-deck{z-index:auto}
+.app .deck-hand-pointer{z-index:160}
+.app .deck-card[data-draw-state="dragging_up"],.app .deck-card[data-draw-state="holding"]{z-index:140!important}
+.app .question-strip{border-radius:8px;background:rgba(33,27,20,.5)}
+.deck-area.ready .selection-tray,.deck-area.spreading .selection-tray,.deck-area.spread_complete .selection-tray,.deck-area.resetting .selection-tray{opacity:0;visibility:hidden;pointer-events:none}
+.deck-area.ready .deck-card,.deck-area.spreading .deck-card,.deck-area.spread_complete .deck-card,.deck-area.resetting .deck-card{will-change:transform}
+.app .spread-complete-actions{align-items:center;animation:tarae-enter 420ms var(--ease) both}
+.app .spread-complete-actions .text-button{font-size:15px}
+.symbol-line{color:var(--gold);font-size:13px;letter-spacing:.025em}
+.guide-direction{display:grid;gap:12px;margin-top:18px}
+.guide-direction p{margin:0!important;padding-left:14px;border-left:1px solid rgba(199,166,107,.55);color:var(--screen-muted)}
+.guide-direction strong,.structured-guide strong,.conversation-prompts>strong{display:block;margin-bottom:3px;color:var(--gold);font-weight:500}
+.topic-cluster{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.topic-cluster .topic{margin:0;padding:5px 10px;border:1px solid rgba(199,166,107,.45);border-radius:999px;font-size:12px;line-height:1.3}
+.context-summary{padding:14px 16px;border-left:1px solid var(--gold);background:rgba(255,235,203,.035);color:var(--screen-muted)}
+.structured-guide{margin-top:22px}
+.structured-guide ol{display:grid;gap:12px;margin:0;padding:0;list-style:none}
+.structured-guide li{margin:0!important}
+.structured-guide li span{display:block;color:var(--screen-muted)}
+.spread-guide{display:grid;gap:20px}
+.spread-guide .connection-summary{margin:0!important;padding:0 0 20px;border-top:0;border-bottom:1px solid var(--screen-line)}
+.guide-link-list{display:grid;gap:10px}
+.guide-link-list p{padding-left:16px;border-left:1px solid rgba(199,166,107,.48);color:var(--screen-muted)}
+.conversation-prompts{padding:18px;background:rgba(255,235,203,.035);border:1px solid var(--screen-line);border-radius:8px}
+.conversation-prompts ol{margin:10px 0 0;padding-left:22px}
+.conversation-prompts li+li{margin-top:10px}
+
+@media(max-width:767px){
+ .app .button,.app .splash-actions .button,.app .roles .button{width:100%;min-width:0;min-height:56px;padding:13px 22px;font-size:17px}
+ .app .spread-complete-actions{align-items:stretch}
+ .app .guide-direction,.app .structured-guide ol{gap:10px}
+}

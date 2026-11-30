@@ -60,7 +60,7 @@ export class GestureEngine{
    return {kind:'none',motion};
   }
 
-  if(phase==='SPREADING'&&smooth.length===1){
+  if(phase==='READY'&&smooth.length===1){
    const palm=smooth[0][9];
    if(this.spreadStart===null)this.spreadStart=palm.x;
    if(Math.abs(palm.x-this.spreadStart)>=.055)this.spreadTriggered=true;
