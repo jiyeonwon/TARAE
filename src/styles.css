@@ -449,14 +449,16 @@ dialog{max-height:918px}
  overflow:visible;
 }
 .app .ritual .deck-card{width:168px}
-.app .ritual .deck-area.selecting .deck-card,.app .ritual .deck-area.drawn .deck-card{width:130px}
 .deck-area.idle .selection-tray,.deck-area.shuffling .selection-tray,.deck-area.spreading .selection-tray{
  opacity:0;
  visibility:hidden;
  pointer-events:none;
 }
-.app .selection-tray{grid-template-columns:repeat(3,90px);gap:18px}
-.app .selected-slot{grid-template-rows:138px auto auto;gap:6px}
+.app .selection-tray{grid-template-columns:repeat(3,90px);gap:18px;opacity:1;visibility:visible;transition:opacity 420ms var(--ease),visibility 0s linear}
+.app .selected-slot{grid-template-rows:138px auto auto;gap:6px;opacity:1;transform:translate3d(0,0,0);transition:opacity 360ms ease,transform 520ms var(--ease)}
+.app .deck-area:not(.selecting):not(.drawn) .selected-slot{opacity:0;transform:translate3d(0,-10px,0)}
+.app .deck-area.selecting .selected-slot:nth-child(2){transition-delay:55ms}
+.app .deck-area.selecting .selected-slot:nth-child(3){transition-delay:110ms}
 .app .selected-slot .slot-card{width:84px;height:136px;transition:border-color var(--motion-hover) ease}
 .app .deck-area:not(.selected-0) .fan-deck{transform:none}
 .app .deck-area.completion-ready .selection-tray{top:50%;transform:translate(-50%,-50%);grid-template-columns:repeat(3,154px);gap:40px}
@@ -466,6 +468,26 @@ dialog{max-height:918px}
 .app .deck-status{align-self:center;margin:0;min-height:28px;line-height:1.5}
 .app .ritual-footer{align-self:end;margin:8px 0 18px;min-height:158px}
 .app .camera-preview.mini{width:280px}
+.app .camera-preview.mini.has-start-control .camera-status{bottom:55px}
+.mini-camera-start{
+ position:absolute;
+ z-index:3;
+ left:12px;
+ right:12px;
+ bottom:10px;
+ min-height:36px;
+ padding:7px 14px;
+ border:1px solid var(--primary);
+ border-radius:12px;
+ background:rgba(20,16,12,.82);
+ color:var(--primary);
+ font-size:13px;
+ font-weight:700;
+ line-height:1.3;
+ backdrop-filter:blur(4px);
+}
+.mini-camera-start:hover:not(:disabled){background:rgba(255,235,203,.12)}
+.mini-camera-start:active:not(:disabled){background:rgba(228,205,168,.2)}
 .app .ritual-controls{justify-content:center;min-height:64px}
 
 /* Direct-manipulation deck motion: transforms are written by one rAF loop. */
@@ -478,6 +500,7 @@ dialog{max-height:918px}
  contain:layout style;
  will-change:auto;
 }
+.app .deck-area.selecting:not(.selection-ready) .deck-card{pointer-events:none}
 .fan-deck{transition:opacity 240ms ease,visibility 240ms ease}
 .deck-card-visual{display:block;width:100%;height:100%;pointer-events:none;transform:translate3d(0,0,0) scale(1);transform-origin:50% 72%;transition:transform 180ms var(--ease)}
 .deck-card:hover:not(:disabled) .deck-card-visual,.deck-card:focus-visible .deck-card-visual,.deck-card[data-draw-state="hover"] .deck-card-visual{transform:translate3d(0,-8px,0) scale(1.035)}
@@ -579,7 +602,6 @@ dialog{max-height:918px}
  .app .ritual{height:auto;min-height:calc(100dvh - 80px);display:block;overflow:visible;margin:0 20px;padding-bottom:30px}
  .app .ritual .deck-area{height:420px;min-height:420px;max-height:none;margin-top:24px}
  .app .ritual .deck-card{width:92px}
- .app .ritual .deck-area.selecting .deck-card,.app .ritual .deck-area.drawn .deck-card{width:76px}
  .draw-feedback{top:-36px;width:132px;font-size:11px}
  .app .selection-tray{grid-template-columns:repeat(3,70px);gap:10px}
  .app .selected-slot{grid-template-rows:106px auto auto}
@@ -592,6 +614,8 @@ dialog{max-height:918px}
  .app .ritual-footer{min-height:0;margin-top:20px;align-items:stretch;gap:20px;flex-direction:column}
  .app .ritual-footer>div:first-child{display:flex;gap:14px;align-items:center;width:100%}
  .app .camera-preview.mini{width:160px;flex:0 0 auto}
+ .app .camera-preview.mini.has-start-control .camera-status{bottom:40px}
+ .mini-camera-start{left:6px;right:6px;bottom:5px;min-height:29px;padding:5px 8px;border-radius:9px;font-size:11px}
  .app .ritual-controls{width:100%;min-height:0;align-items:stretch}
  .app .handoff,.app .first{margin:0 24px;padding-bottom:40px}
  .app .question-strip{gap:10px;flex-direction:column;align-items:flex-start;margin:28px 0;padding:16px;font-size:14px}
@@ -654,7 +678,7 @@ dialog{max-height:918px}
 .app .deck-hand-pointer{z-index:160}
 .app .deck-card[data-draw-state="dragging_up"],.app .deck-card[data-draw-state="holding"]{z-index:140!important}
 .app .question-strip{border-radius:8px;background:rgba(33,27,20,.5)}
-.deck-area.ready .selection-tray,.deck-area.spreading .selection-tray,.deck-area.spread_complete .selection-tray,.deck-area.resetting .selection-tray{opacity:0;visibility:hidden;pointer-events:none}
+.deck-area.ready .selection-tray,.deck-area.spreading .selection-tray,.deck-area.spread_complete .selection-tray,.deck-area.resetting .selection-tray{opacity:0;visibility:hidden;pointer-events:none;transition:opacity 220ms ease,visibility 0s linear 220ms}
 .deck-area.ready .deck-card,.deck-area.spreading .deck-card,.deck-area.spread_complete .deck-card,.deck-area.resetting .deck-card{will-change:transform}
 .app .spread-complete-actions{align-items:center;animation:tarae-enter 420ms var(--ease) both}
 .app .spread-complete-actions .text-button{font-size:15px}

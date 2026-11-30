@@ -26,7 +26,7 @@ export function deckReducer(state:DeckState,action:DeckAction):DeckState{
  }
  case 'COMPLETE_SPREAD':return state.phase==='SPREADING'&&state.progress===1?{...state,phase:'SPREAD_COMPLETE'}:state;
  case 'START_SELECTING':return state.phase==='SPREAD_COMPLETE'?{...state,phase:'SELECTING'}:state;
- case 'RESET_SPREAD':return state.phase==='SPREAD_COMPLETE'?{...state,phase:'RESETTING',progress:0}:state;
+ case 'RESET_SPREAD':return ['SPREAD_COMPLETE','SELECTING'].includes(state.phase)?{...state,phase:'RESETTING',deck:[...state.deck,...state.selected],selected:[],progress:0}:state;
  case 'COMPLETE_RESET':return state.phase==='RESETTING'?{...state,phase:'READY',progress:0}:state;
  case 'DRAW':{
   if(state.phase!=='SELECTING'||state.selected.length>=DRAW_COUNT||!state.deck.includes(action.id))return state;

@@ -2,7 +2,7 @@ import type {Phase} from './deck';
 
 export interface Point{x:number;y:number;z:number}
 export interface Hand{points:Point[];score:number;side:string}
-export interface ShuffleMotion{x:number;y:number;energy:number;breadth:number}
+export interface ShuffleMotion{x:number;y:number;energy:number;breadth:number;active?:boolean}
 export interface Gesture{kind:'none'|'shuffle'|'spread'|'point';x?:number;y?:number;progress?:number;motion?:ShuffleMotion}
 
 const dist=(a:Point,b:Point)=>Math.hypot(a.x-b.x,a.y-b.y);
@@ -15,10 +15,11 @@ export class GestureEngine{
  private phase:Phase='IDLE';
  private motionSince=0;
  private lastShuffle=0;
+ private shuffleMotion:ShuffleMotion={x:0,y:0,energy:0,breadth:0,active:false};
  private spreadStart:number|null=null;
  private spreadTriggered=false;
 
- resetTracking(){this.previous.clear();this.last=0;this.motionSince=0;this.spreadStart=null;this.spreadTriggered=false;}
+ resetTracking(){this.previous.clear();this.last=0;this.motionSince=0;this.spreadStart=null;this.spreadTriggered=false;this.shuffleMotion={x:0,y:0,energy:0,breadth:0,active:false};}
 
  process(hands:Hand[],phase:Phase,progress:number,time:number):Gesture{
   if(this.phase!==phase){this.resetTracking();this.phase=phase;}
@@ -44,18 +45,20 @@ export class GestureEngine{
   this.previous=next;
 
   if(phase==='IDLE'||phase==='SHUFFLING'){
-   if(valid.length!==2){this.motionSince=0;return {kind:'none',motion:{x:0,y:0,energy:0,breadth:0}};}
+   if(valid.length!==2){this.motionSince=0;this.shuffleMotion={...this.shuffleMotion,x:0,y:0,energy:0,active:false};return {kind:'none',motion:this.shuffleMotion};}
    const speeds=velocities.map(v=>Math.hypot(v.x,v.y));
    const differential=(velocities[0].x-velocities[1].x)/2;
    const averageX=(velocities[0].x+velocities[1].x)/2;
    const averageY=(velocities[0].y+velocities[1].y)/2;
    const energy=clamp((speeds[0]+speeds[1])*.72);
    const handDistance=dist(centers[0],centers[1]);
-   const motion={x:clamp((Math.abs(differential)>.065?differential:averageX)*2.35,-1,1),y:clamp(averageY*1.9,-1,1),energy,breadth:clamp((handDistance-.1)/.58)};
-   const moving=Math.min(...speeds)>.09&&energy>.14;
+   const raw={x:clamp((Math.abs(differential)>.065?differential:averageX)*2.35,-1,1),y:clamp(averageY*1.9,-1,1),energy,breadth:clamp((handDistance-.1)/.58)};
+   this.shuffleMotion={x:this.shuffleMotion.x*.68+raw.x*.32,y:this.shuffleMotion.y*.68+raw.y*.32,energy:this.shuffleMotion.energy*.62+raw.energy*.38,breadth:this.shuffleMotion.breadth*.18+raw.breadth*.82,active:true};
+   const motion=this.shuffleMotion;
+   const moving=Math.min(...speeds)>.09&&motion.energy>.14;
    if(moving){
     if(!this.motionSince)this.motionSince=time;
-    if(time-this.motionSince>=120&&time-this.lastShuffle>=280){this.lastShuffle=time;return {kind:'shuffle',motion};}
+    if(time-this.motionSince>=150&&time-this.lastShuffle>=360){this.lastShuffle=time;return {kind:'shuffle',motion};}
    }else this.motionSince=0;
    return {kind:'none',motion};
   }

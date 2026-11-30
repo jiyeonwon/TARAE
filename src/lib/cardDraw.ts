@@ -20,7 +20,7 @@ export class CardDrawMachine{
  private origin:DrawPoint|null=null;
  private holdPoint:DrawPoint|null=null;
  private holdStarted=0;
- private thresholds:DrawThresholds={start:18,hold:96,horizontal:130,holdRadius:42,duration:2000,maxLift:170};
+ private thresholds:DrawThresholds={start:18,hold:96,horizontal:130,holdRadius:42,duration:1000,maxLift:170};
  private selectedEmitted=false;
 
  get state(){return this.snapshot;}
