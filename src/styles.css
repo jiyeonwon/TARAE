@@ -144,6 +144,96 @@ p{text-wrap:pretty}
  .saved-cards{gap:8px}
 }
 
+/* Motion system — bounded state transitions stay separate from live card tracking. */
+::selection{background:var(--beige-400);color:var(--black)}
+textarea{caret-color:var(--gold);transition:border-color var(--motion-hover) ease,background-color var(--motion-hover) ease,box-shadow var(--motion-hover) ease}
+textarea:focus{border-color:var(--gold);background:rgba(255,255,255,.12);box-shadow:0 7px 24px rgba(0,0,0,.22)}
+textarea:focus-visible{outline:0}
+.button{transition:background-color var(--motion-button) ease,border-color var(--motion-button) ease,color var(--motion-button) ease,opacity var(--motion-button) ease,transform var(--motion-button) var(--ease),box-shadow var(--motion-button) ease}
+.button:hover:not(:disabled){transform:translateY(-2px);box-shadow:0 7px 20px rgba(255,235,203,.18)}
+.button:active:not(:disabled){transform:translateY(0);transition-duration:90ms}
+.button:disabled{opacity:.38;transform:none;box-shadow:none}
+.text-button{transition:color var(--motion-button) ease,opacity var(--motion-button) ease,text-decoration-color var(--motion-button) ease}
+
+@keyframes tarae-enter{from{opacity:0;translate:0 12px}to{opacity:1;translate:0 0}}
+@keyframes tarae-fade{from{opacity:0}to{opacity:1}}
+@keyframes tarae-card-arrive{0%{opacity:.65;scale:.94;translate:0 8px}100%{opacity:1;scale:1;translate:0 0}}
+
+.app main>section:not(.splash)>.heading h1,
+.app main>section:not(.splash)>.heading .eyebrow{animation:tarae-enter var(--motion-fade) var(--ease) both}
+.app main>section:not(.splash)>.heading .subtitle{animation:tarae-enter var(--motion-fade) var(--ease) 100ms both}
+.roles .role-grid,.question .question-form>label,.question .textarea-wrap,.setup .setup-grid,.ritual .deck-area,.handoff .three-cards,.first .question-strip,.first>.three-cards,.guide>.question-strip,.guide>.reading-grid,.reflect>.reading-grid{animation:tarae-enter var(--motion-fade) var(--ease) 240ms both}
+.roles .center-actions,.question .actions,.setup>.text-button,.ritual .deck-status,.ritual .ritual-footer,.handoff .handoff-label,.handoff>.button{animation:tarae-enter var(--motion-fade) var(--ease) 430ms both}
+
+.splash-motion .brand-title{animation:tarae-enter 600ms var(--ease) both}
+.splash-motion .tagline{animation:tarae-enter 560ms var(--ease) 150ms both}
+.splash-motion .intro-1{animation:tarae-enter 720ms var(--ease) 320ms both}
+.splash-motion .intro-0{animation:tarae-enter 740ms var(--ease) 480ms both}
+.splash-motion .intro-2{animation:tarae-enter 740ms var(--ease) 600ms both}
+.splash-motion .splash-actions{animation:tarae-enter 580ms var(--ease) 1050ms both}
+.splash-motion .flourish{animation:tarae-fade 700ms ease 100ms both}
+
+.role-grid article{outline:1px solid transparent;transition:background-color var(--motion-hover) ease,outline-color var(--motion-hover) ease}
+.role-grid article:nth-child(1){animation:tarae-enter var(--motion-fade) var(--ease) 280ms both}
+.role-grid article:nth-child(2){animation:tarae-enter var(--motion-fade) var(--ease) 400ms both}
+.role-grid article:hover{background:rgba(255,255,255,.125);outline-color:rgba(199,166,107,.34)}
+
+.selected-slot.filled .slot-card{animation:tarae-card-arrive 320ms var(--ease) both}
+.selected-slot.filled:nth-child(2) .slot-card{animation-delay:40ms}
+.selected-slot.filled:nth-child(3) .slot-card{animation-delay:80ms}
+
+.sequence-cards .card-copy{opacity:0;animation:tarae-enter 420ms var(--ease) both}
+.sequence-cards .reading-card:nth-child(1) .card-copy{animation-delay:1070ms}
+.sequence-cards .reading-card:nth-child(2) .card-copy{animation-delay:1470ms}
+.sequence-cards .reading-card:nth-child(3) .card-copy{animation-delay:1870ms}
+.first .first-actions{animation:tarae-enter 500ms var(--ease) 2020ms both}
+.flip-card.sequence-reveal .flip-inner{animation-timing-function:var(--motion-standard-ease)}
+
+.guide-reveal{display:grid;grid-template-rows:0fr;transition:grid-template-rows var(--motion-accordion) var(--ease)}
+.guide-reveal>div{min-height:0;overflow:hidden}
+.guide-step.open .guide-reveal{grid-template-rows:1fr}
+.guide-content{opacity:0;translate:0 -6px;animation:none;transition:opacity 220ms ease,translate var(--motion-accordion) var(--ease)}
+.guide-step.open .guide-content{opacity:1;translate:0 0;transition-delay:60ms}
+.chevron{transition:transform var(--motion-hover) var(--ease)}
+.guide-step.open .chevron{transform:rotate(225deg)}
+.guide-step>button{transition:background-color var(--motion-hover) ease,color var(--motion-hover) ease}
+.guide-step>button:hover{background:rgba(255,235,203,.045)}
+
+.notes .button:first-of-type[disabled]{border-color:var(--gold);color:var(--primary);opacity:.72}
+.complete .heading{padding-top:128px}
+.complete>.three-cards{width:520px;gap:30px;margin-top:58px;animation:tarae-enter var(--motion-fade) var(--ease) 210ms both}
+.complete>.three-cards .flip-card{width:118px;margin-top:12px}
+.complete>.three-cards .position-label{font-size:11px}
+.complete>.muted{animation:tarae-enter var(--motion-fade) var(--ease) 390ms both}
+.complete .complete-actions{margin-top:56px;animation:tarae-enter var(--motion-fade) var(--ease) 520ms both}
+
+dialog[open]{animation:modal-panel-in 280ms var(--ease) both}
+dialog[open]::backdrop{animation:modal-backdrop-in 220ms ease both}
+dialog.closing{animation:modal-panel-out 190ms ease both}
+dialog.closing::backdrop{animation:modal-backdrop-out 190ms ease both}
+@keyframes modal-panel-in{from{opacity:0;translate:0 14px;scale:.985}to{opacity:1;translate:0 0;scale:1}}
+@keyframes modal-panel-out{from{opacity:1;translate:0 0;scale:1}to{opacity:0;translate:0 8px;scale:.99}}
+@keyframes modal-backdrop-in{from{background:#0000}to{background:#000b}}
+@keyframes modal-backdrop-out{from{background:#000b}to{background:#0000}}
+.modal-body{animation:tarae-enter 360ms var(--ease) 80ms both}
+.history-list li{animation:tarae-enter 360ms var(--ease) both}
+.history-list li:nth-child(1){animation-delay:90ms}.history-list li:nth-child(2){animation-delay:140ms}.history-list li:nth-child(3){animation-delay:190ms}.history-list li:nth-child(4){animation-delay:240ms}.history-list li:nth-child(5){animation-delay:290ms}.history-list li:nth-child(n+6){animation-delay:340ms}
+.saved-record{animation:tarae-enter 380ms var(--ease) both}
+.modal-close{transition:color var(--motion-hover) ease,background-color var(--motion-hover) ease,transform var(--motion-hover) var(--ease)}
+.modal-close:hover{background:none;transform:rotate(4deg)}
+
+@media(max-width:767px){
+ .complete .heading{padding-top:64px}
+ .complete>.three-cards{width:100%;gap:10px;margin-top:34px}
+ .complete>.three-cards .flip-card{width:100%}
+ .complete .complete-actions{margin-top:40px}
+}
+
+@media(prefers-reduced-motion:reduce){
+ .app *,dialog,dialog::backdrop{scroll-behavior:auto!important;animation-duration:1ms!important;animation-delay:0ms!important;transition-duration:1ms!important}
+ .deck-card-visual,.button{transform:none!important}
+}
+
 @media(prefers-reduced-motion:reduce){
  .deck-card,.deck-card-visual,.flip-inner{transition-duration:1ms!important}
  .flip-card.sequence-reveal .flip-inner{animation:none!important}
@@ -261,7 +351,8 @@ dialog{max-height:918px}
 .modal-close{display:grid;place-items:center;width:40px;height:40px;padding:0;border:0;border-radius:50%;background:none;color:var(--screen-muted)}
 .modal-close svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round}
 .modal-close:hover{color:var(--primary)}
-.modal-close:focus-visible{outline:2px solid var(--beige-300);outline-offset:3px}
+.modal-close:focus-visible{outline:0;color:var(--primary)}
+.modal-close:focus-visible svg{stroke-width:2.2}
 
 /* Reading-flow stability: keep the fixed desktop composition while containing long content. */
 .app>header nav{align-items:center;padding-top:4px}
@@ -355,13 +446,13 @@ dialog{max-height:918px}
  visibility:hidden;
  pointer-events:none;
 }
-.app .selection-tray{grid-template-columns:repeat(3,90px);gap:18px;transition:top 420ms var(--ease),transform 420ms var(--ease),grid-template-columns 420ms var(--ease),gap 420ms var(--ease)}
-.app .selected-slot{grid-template-rows:138px auto auto;gap:6px;transition:grid-template-rows 420ms var(--ease)}
-.app .selected-slot .slot-card{width:84px;height:136px;transition:width 420ms var(--ease),height 420ms var(--ease),border-color 180ms ease}
+.app .selection-tray{grid-template-columns:repeat(3,90px);gap:18px}
+.app .selected-slot{grid-template-rows:138px auto auto;gap:6px}
+.app .selected-slot .slot-card{width:84px;height:136px;transition:border-color var(--motion-hover) ease}
 .app .deck-area:not(.selected-0) .fan-deck{transform:none}
-.app .deck-area.drawn .selection-tray{top:50%;transform:translate(-50%,-50%);grid-template-columns:repeat(3,154px);gap:40px}
-.app .deck-area.drawn .selected-slot{grid-template-rows:230px auto auto;gap:9px}
-.app .deck-area.drawn .selected-slot .slot-card{width:142px;height:230px;border-color:rgba(199,166,107,.7)}
+.app .deck-area.completion-ready .selection-tray{top:50%;transform:translate(-50%,-50%);grid-template-columns:repeat(3,154px);gap:40px}
+.app .deck-area.completion-ready .selected-slot{grid-template-rows:230px auto auto;gap:9px}
+.app .deck-area.completion-ready .selected-slot .slot-card{width:142px;height:230px;border-color:rgba(199,166,107,.7)}
 .app .deck-area.drawn .fan-deck{opacity:0;visibility:hidden;pointer-events:none}
 .app .deck-status{align-self:center;margin:0;min-height:28px;line-height:1.5}
 .app .ritual-footer{align-self:end;margin:8px 0 18px;min-height:158px}
@@ -485,9 +576,9 @@ dialog{max-height:918px}
  .app .selection-tray{grid-template-columns:repeat(3,70px);gap:10px}
  .app .selected-slot{grid-template-rows:106px auto auto}
  .app .selected-slot .slot-card{width:64px;height:104px}
- .app .deck-area.drawn .selection-tray{top:48%;grid-template-columns:repeat(3,92px);gap:12px}
- .app .deck-area.drawn .selected-slot{grid-template-rows:140px auto auto;gap:7px}
- .app .deck-area.drawn .selected-slot .slot-card{width:86px;height:140px}
+ .app .deck-area.completion-ready .selection-tray{top:48%;grid-template-columns:repeat(3,92px);gap:12px}
+ .app .deck-area.completion-ready .selected-slot{grid-template-rows:140px auto auto;gap:7px}
+ .app .deck-area.completion-ready .selected-slot .slot-card{width:86px;height:140px}
  .app .selected-slot small{font-size:10px}
  .app .deck-status{max-width:100%;min-height:42px;margin:0 auto;font-size:13px}
  .app .ritual-footer{min-height:0;margin-top:20px;align-items:stretch;gap:20px;flex-direction:column}
@@ -515,4 +606,19 @@ dialog{max-height:918px}
  .app .complete .heading{padding-top:22vh}
  .app .complete-actions{width:100%;max-width:360px;margin-top:72px}
  dialog{max-height:calc(100dvh - 32px);padding:24px}
+}
+
+/* Final motion precedence after fixed-stage layout overrides. */
+.guide-content{opacity:0;translate:0 -6px;animation:none;transition:opacity 220ms ease,translate var(--motion-accordion) var(--ease)}
+.guide-step.open .guide-content{opacity:1;translate:0 0;transition-delay:60ms}
+.flip-card.sequence-reveal .flip-inner{animation-timing-function:var(--motion-standard-ease)}
+.app .complete .heading{padding-top:128px}
+.app .complete>.three-cards{width:520px;gap:30px;margin-top:58px}
+.app .complete>.three-cards .flip-card{width:118px;margin-top:12px}
+.app .complete-actions{margin-top:56px}
+@media(max-width:767px){
+ .app .complete .heading{padding-top:64px}
+ .app .complete>.three-cards{width:100%;gap:10px;margin-top:34px}
+ .app .complete>.three-cards .flip-card{width:100%}
+ .app .complete-actions{margin-top:40px}
 }

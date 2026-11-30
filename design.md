@@ -127,9 +127,14 @@ Figma의 foundation 팔레트도 코드에 그대로 보존했다. Beige `100–
 
 | interaction | duration | easing/token | 규칙 |
 | --- | ---: | --- | --- |
-| 버튼/포커스 | 180ms | `--fast`, ease | 색·선·2px 이동 |
-| 덱 이동/팬 | 500ms | `--move`, `--ease` | 상태 전환당 1회 |
-| 카드 flip | 650ms | `--flip`, `--ease` | 클릭마다 앞/뒤 전환, 실행 중 재입력 차단 |
+| Hover | 200ms | `--motion-hover` | 색·선·밝기만 조절 |
+| 버튼/포커스 | 220ms | `--motion-button`, ease | 색·선·2px 이동, disabled/loading은 opacity로 구분 |
+| 화면 진입 | 550ms | `--motion-fade`, `--motion-enter-ease` | 제목 → 설명 → 본문 → CTA 순서, 화면당 1회 |
+| 역할 카드 stagger | 120ms | `--motion-stagger` | 질문자 다음 리더 패널 순서 |
+| 가이드 accordion | 300ms | `--motion-accordion`, `--motion-enter-ease` | 높이와 본문 opacity를 함께 전환 |
+| 덱 펼치기 | 1800ms | `--motion-spread`, smootherstep | 한 번의 스와이프로 완료, 완만한 가속·감속과 카드별 작은 시차 |
+| 선택 카드 재배치 | 620ms | `--motion-layout`, `--motion-enter-ease` | 200ms pause 뒤 FLIP 방식으로 중앙 정렬 |
+| 카드 flip | 650ms | `--motion-flip`, `--motion-standard-ease` | 왼쪽부터 400ms 간격, 실행 중 재입력 차단 |
 | 손 좌표 | frame-based | EMA smoothing | 흔들림 억제 |
 | 제스처 확정 | dwell + cooldown | gesture constants | 중복 실행 방지 |
 
@@ -139,6 +144,16 @@ Figma의 foundation 팔레트도 코드에 그대로 보존했다. Beige `100–
 - 마우스/키보드/손동작은 모두 같은 reducer와 실제 deck 배열을 사용한다.
 - 양손 셔플은 각 손의 중심 좌표와 x/y 속도, 두 손 사이 거리, 전체 에너지를 전달한다. 각 카드는 고유 편차를 사용해 이동 폭·회전·z-order가 다르게 반응하며, 입력 정지 후 180ms 감쇠로 안정된다.
 - Loading은 카메라 모델/스트림 준비 상태와 텍스트로 연결하며, 실패 시 재시도와 마우스 계속하기를 함께 제공한다.
+
+### Motion choreography
+
+- Splash는 앱이 처음 표시될 때만 `logo → tagline → center card → side cards → CTA` 순서로 재생한다. TARAE 로고로 돌아왔을 때는 같은 입장 모션을 반복하지 않는다.
+- 주요 화면은 헤더를 제외하고 제목, 설명, 핵심 모듈, CTA를 약 1초 안에서 겹쳐 진입시킨다. 같은 화면 안의 ritual 상태 변경은 화면 진입 모션을 다시 시작하지 않는다.
+- 셔플·손 포인터·카드 드래그는 React state로 프레임을 만들지 않고 단일 `requestAnimationFrame` 루프가 DOM transform을 갱신한다. 화면 전환용 CSS animation은 이 transform을 소유하지 않는다.
+- 세 번째 카드가 슬롯에 들어간 뒤 200ms 동안 결과를 확인시키고, 슬롯의 이전/이후 위치를 측정한 FLIP 애니메이션으로 세 장을 중앙 정렬한다.
+- 첫 해석 화면은 카드가 뒤집힌 뒤에만 해당 카드명과 키워드를 노출한다. 카드 자체의 클릭 뒤집기는 자동 공개가 끝난 뒤에도 유지한다.
+- 기록 저장은 브라우저 저장 성공 후 `저장했어요` 상태를 보여준 다음 완료 화면으로 이동한다. 실패 시 완료 모션을 시작하지 않는다.
+- `prefers-reduced-motion: reduce`에서는 모든 지연과 이동을 1ms로 줄이되, 상태 변화와 콘텐츠는 그대로 제공한다.
 
 ## 6. Code mapping
 
